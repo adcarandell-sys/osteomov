@@ -14,8 +14,8 @@ a { color: var(--brand-2); }
 header { position: sticky; top: 0; z-index: 5; background: var(--brand); color: #fff; padding: .6rem 1rem .4rem; }
 header h1 { margin: 0 0 .3rem; font-size: 1.3rem; }
 header h1 a { color: #fff; text-decoration: none; }
-.tabs { display: flex; gap: .2rem; flex-wrap: wrap; }
-.tabs a { color: #ccfbf1; text-decoration: none; font-size: .9rem; padding: .35rem .65rem; border-radius: 999px; font-weight: 600; }
+.tabs { display: flex; gap: .1rem; overflow-x: auto; scrollbar-width: none; }
+.tabs a { color: #ccfbf1; text-decoration: none; font-size: .82rem; white-space: nowrap; padding: .35rem .5rem; border-radius: 999px; font-weight: 600; }
 .tabs a.active { background: rgba(255,255,255,.2); color: #fff; }
 
 main { max-width: 720px; margin: 0 auto; padding: 1rem; }
@@ -99,3 +99,50 @@ table.plan { width: 100%; border-collapse: collapse; margin-bottom: .8rem; font-
 .pill.db { background: #e0e7ff; color: #3730a3; }
 .rest { text-align: center; padding-top: 2rem; }
 .big-timer { font-size: 5rem; font-weight: 800; color: var(--brand); line-height: 1.1; }
+
+/* ---------- Hoy ---------- */
+.today { background: var(--card); border: 2px solid var(--brand); border-radius: 18px; padding: .9rem 1rem 1rem; }
+.today h2 { margin: .1rem 0 .2rem; }
+.today.is-done { border-color: #10b981; }
+.today.rest-day { border-color: #84cc16; background: linear-gradient(180deg, rgba(132,204,22,.12), var(--card)); }
+.today-date { margin: 0; color: var(--muted); font-size: .85rem; text-transform: none; }
+.today-session { margin: 0 0 .4rem; font-weight: 700; color: var(--brand); }
+.today-list { padding-left: 1.3rem; margin: .4rem 0 1rem; }
+.today-list li { margin-bottom: .55rem; }
+.today-list a { color: var(--fg); text-decoration: none; }
+.today-list small { color: var(--muted); }
+.today-list .pill { font-size: .7rem; padding: 0 .5rem; margin: 0; }
+.missed { background: var(--warn-bg); border-radius: 12px; padding: .5rem .8rem .8rem; margin: .6rem 0; }
+.missed p { margin: .2rem 0 .5rem; }
+.missed button { width: 100%; margin-top: .4rem; }
+.button { display: inline-block; text-decoration: none; border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 12px; padding: .5rem .9rem; margin: .2rem .2rem .2rem 0; }
+.links { text-align: center; margin: 1rem 0; }
+.library { margin-top: .6rem; }
+.library summary { font-size: 1.05rem; padding: .4rem 0; }
+#daily .today-list { margin-bottom: .6rem; }
+
+/* ---------- Calendario ---------- */
+.cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .6rem; font-size: 1.1rem; }
+.cal-head .button { font-size: 1.4rem; padding: .1rem .9rem; margin: 0; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-dow { text-align: center; font-size: .75rem; font-weight: 700; color: var(--muted); padding-bottom: 2px; }
+.cal-cell { aspect-ratio: 1 / 1.15; border-radius: 10px; padding: 3px; border: 1px solid var(--line); background: var(--card); display: grid; grid-template-rows: auto 1fr auto; font-size: .8rem; line-height: 1.1; }
+.cal-cell.empty { border: none; background: none; }
+.cal-cell .num { justify-self: start; font-weight: 600; }
+.cal-cell .ses { align-self: center; font-size: .7rem; color: var(--muted); }
+.cal-cell .ico { font-weight: 800; font-size: 1rem; }
+.cal-cell.is-today { outline: 3px solid var(--brand); outline-offset: -1px; }
+.cal-cell.is-sel { box-shadow: 0 0 0 3px #6366f1 inset; }
+.st-done { background: #d1fae5; border-color: #10b981; color: #065f46; }
+.st-partial { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+.st-missed { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+.st-today { background: #ccfbf1; border-color: var(--brand); color: var(--brand); }
+.st-planned { background: var(--card); border-style: dashed; border-color: var(--brand-2); }
+.st-rest, .st-none { color: var(--muted); opacity: .7; }
+.st-extra { background: #e0e7ff; border-color: #6366f1; color: #3730a3; }
+.legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .8rem; margin: .8rem 0; }
+.legend li { display: flex; align-items: center; gap: .3rem; }
+.cal-dot { display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 6px; border: 1px solid var(--line); font-size: .75rem; font-weight: 800; }
+.cal-stats { font-size: .95rem; }
+.day-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: .3rem 1rem 1rem; margin-top: .6rem; }
+.week em.st-txt { font-size: .75rem; border-radius: 6px; padding: 1px 3px; border: none; background: none; }

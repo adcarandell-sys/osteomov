@@ -28,6 +28,11 @@ Pestaña **Plan**: 4 sesiones por semana (lunes A, martes B, jueves A, viernes B
 progresión automática por semanas, series guiadas con cámara, descansos cronometrados y registro de sesiones.
 Detalle y fundamento en [PLAN.md](PLAN.md).
 
+**Hoy** (v0.3): al abrir la app un aviso indica qué toca hoy (lista concreta de ejercicios con series y
+repeticiones) o que es día de descanso, con la próxima sesión y las sesiones pendientes de la semana para
+recuperarlas. **Calendario**: vista mensual con cada día marcado como hecho, a medias, no hecho, programado
+o descanso, porcentaje de cumplimiento del mes y detalle de cada día.
+
 Ejercicios con mancuernas añadidos: sentadilla a silla, zancada estática, press de hombros sentado,
 remo con apoyo y curl de bíceps, todos con corrección por cámara y voz.
 

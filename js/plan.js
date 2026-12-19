@@ -81,3 +81,44 @@ export function buildSteps(sessionKey, week) {
   }
   return steps;
 }
+
+// ---------------------------------------------------------------- Fechas y calendario
+export const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+// Fecha local en formato AAAA-MM-DD (sin desfase de zona horaria).
+export function ymd(d) {
+  const x = new Date(d);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+}
+export function parseYmd(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+export function fechaLarga(d) { const x = new Date(d); return `${DIAS[x.getDay()]} ${x.getDate()} de ${MESES[x.getMonth()]}`; }
+
+export function sessionForDate(d) { return PLAN_DAYS.find(p => p.dow === new Date(d).getDay())?.session ?? null; }
+
+export function nextSessionDate(from = new Date()) {
+  for (let k = 1; k <= 7; k++) {
+    const d = new Date(from); d.setDate(d.getDate() + k);
+    const s = sessionForDate(d);
+    if (s) return { date: d, session: s };
+  }
+  return null;
+}
+
+// Estado de un día a partir del registro de sesiones.
+// done | partial | missed | today | planned | rest | extra | none (antes de empezar el plan)
+export function dayStatus(dateStr, workouts, planStartISO, now = new Date()) {
+  const d = parseYmd(dateStr);
+  const todayStr = ymd(now);
+  const ws = workouts.filter(w => (w.forDate ?? ymd(w.start)) === dateStr);
+  const completed = ws.some(w => w.completed);
+  const someSets = ws.some(w => (w.sets || []).some(s => !s.skipped));
+  const sched = sessionForDate(d);
+  const before = dateStr < ymd(planStartISO);
+  if (!sched) return { status: ws.length ? 'extra' : (before ? 'none' : 'rest'), sched, ws };
+  if (completed) return { status: 'done', sched, ws };
+  if (before && dateStr !== todayStr) return { status: 'none', sched, ws };
+  if (dateStr < todayStr) return { status: someSets ? 'partial' : 'missed', sched, ws };
+  if (dateStr === todayStr) return { status: someSets ? 'partial' : 'today', sched, ws };
+  return { status: 'planned', sched, ws };
+}

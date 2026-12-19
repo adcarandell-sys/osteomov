@@ -3,7 +3,8 @@ import { SOURCES } from './sources.js';
 import { Voice, numero } from './voice.js';
 import { loadLandmarker, startCamera, stopCamera, runLoop, drawSkeleton } from './pose.js';
 import { Sustain } from './geom.js';
-import { PLAN_DAYS, PHASES, SESSIONS, REST_SECONDS, phaseForWeek, weekOfPlan, todaySession, buildSteps } from './plan.js';
+import { PLAN_DAYS, PHASES, SESSIONS, REST_SECONDS, phaseForWeek, weekOfPlan, todaySession, buildSteps,
+  ymd, parseYmd, fechaLarga, sessionForDate, nextSessionDate, dayStatus, MESES } from './plan.js';
 
 const $ = sel => document.querySelector(sel);
 const view = $('#view');
@@ -35,20 +36,177 @@ function exCards(list) {
     </a></li>`).join('')}</ul>`;
 }
 
+// Lista concreta de ejercicios de una sesión con su dosis para la semana actual.
+function sessionLines(key, week) {
+  const ph = phaseForWeek(week);
+  return SESSIONS[key].blocks.map(b => {
+    const e = EXERCISES.find(x => x.id === b.ex);
+    const sets = b.fixed?.sets ?? ph.sets;
+    const target = b.fixed?.target ?? b.repsOverride ?? ph.reps;
+    const dose = e.unit === 'reps' ? `${sets} × ${target} repeticiones${b.perSide ? ' por lado' : ''}` : `${target} veces × ${e.holdSeconds} s`;
+    return { e, b, dose };
+  });
+}
+
+function linesHtml(key, week) {
+  return `<ol class="today-list">${sessionLines(key, week).map(({ e, b, dose }) => `
+    <li><a href="#/ex/${e.id}"><strong>${esc(e.name)}</strong></a>${e.dumbbells ? ' <span class="pill db">3 kg</span>' : ''}<br>
+    <span>${esc(dose)}</span> · <small>${esc(b.role)}</small></li>`).join('')}</ol>`;
+}
+
+const workouts = () => store.get('workouts', []);
+
+// Sesiones programadas de esta semana (hasta ayer) que no se hicieron.
+function missedThisWeek(now = new Date()) {
+  const monday = new Date(now); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const out = [];
+  for (let d = new Date(monday); ymd(d) < ymd(now); d.setDate(d.getDate() + 1)) {
+    const st = dayStatus(ymd(d), workouts(), planStart(), now);
+    if (st.status === 'missed' || st.status === 'partial') out.push({ date: new Date(d), session: st.sched, status: st.status });
+  }
+  return out;
+}
+
+function todayPanel() {
+  const now = new Date();
+  const week = weekOfPlan(planStart());
+  const key = todaySession(now);
+  const st = dayStatus(ymd(now), workouts(), planStart(), now);
+  const next = nextSessionDate(now);
+  if (key) {
+    const done = st.status === 'done';
+    return `
+      <section class="today ${done ? 'is-done' : ''}">
+        <p class="today-date">Hoy, ${esc(fechaLarga(now))} · semana ${week}</p>
+        <h2>${done ? '✓ Sesión de hoy completada' : 'Hoy te toca'}</h2>
+        <p class="today-session">${esc(SESSIONS[key].title)}</p>
+        ${linesHtml(key, week)}
+        <button class="${done ? '' : 'primary'} big" id="start-today">${done ? 'Repetir la sesión' : st.status === 'partial' ? 'Continuar / repetir la sesión' : 'Empezar la sesión de hoy'}</button>
+        ${done && next ? `<p class="note">Próxima: ${esc(fechaLarga(next.date))}, ${esc(SESSIONS[next.session].title)}.</p>` : ''}
+      </section>`;
+  }
+  const missed = missedThisWeek(now);
+  return `
+    <section class="today rest-day">
+      <p class="today-date">Hoy, ${esc(fechaLarga(now))}</p>
+      <h2>🌿 Hoy es día de descanso</h2>
+      <p>Hoy no tocan mancuernas. Los músculos y los huesos también se adaptan en los días de descanso.</p>
+      ${next ? `<p><strong>Próxima sesión:</strong> ${esc(fechaLarga(next.date))}<br>${esc(SESSIONS[next.session].title)}</p>` : ''}
+      ${missed.length ? `<div class="missed"><p><strong>Te quedó pendiente esta semana:</strong></p>
+        ${missed.map(m => `<button data-recover="${m.session}/${ymd(m.date)}">Recuperar la sesión ${m.session} del ${esc(fechaLarga(m.date))}</button>`).join('')}</div>` : ''}
+      <p class="note">Opcional hoy (las guías recomiendan practicar el equilibrio a diario):</p>
+      <p class="opt"><a class="button" href="#/ex/one-leg-stand">Equilibrio sobre una pierna</a> <a class="button" href="#/ex/posture">Postura erguida</a></p>
+    </section>`;
+}
+
 function renderHome() {
-  const today = todaySession();
   view.innerHTML = `
-    <a class="card plan-cta" href="#/plan">
-      <span class="tag">Plan semanal</span>
-      <strong>${today ? `Hoy toca: ${esc(SESSIONS[today].title)}` : 'Hoy es día de descanso'}</strong>
-      <span>4 sesiones por semana (lunes, martes, jueves y viernes) con mancuernas de 3 kg.</span>
-    </a>
-    <h3>Sin material</h3>
-    ${exCards(EXERCISES.filter(e => !e.dumbbells))}
-    <h3>Con mancuernas (3 kg)</h3>
-    ${exCards(EXERCISES.filter(e => e.dumbbells))}
+    ${todayPanel()}
+    <p class="links"><a href="#/calendar">📅 Ver calendario</a> · <a href="#/plan">🗓️ Ver plan semanal</a></p>
+    <details class="library"><summary>Todos los ejercicios</summary>
+      <h3>Sin material</h3>
+      ${exCards(EXERCISES.filter(e => !e.dumbbells))}
+      <h3>Con mancuernas (3 kg)</h3>
+      ${exCards(EXERCISES.filter(e => e.dumbbells))}
+    </details>
     <p class="note">Las guías recomiendan combinar ejercicios de fuerza, de impacto, de equilibrio y de postura, y evitar posturas con mucha flexión de la columna.</p>
   `;
+  $('#start-today')?.addEventListener('click', () => { voice.unlock(); location.hash = `#/workout/${todaySession()}/${ymd(new Date())}`; });
+  view.querySelectorAll('[data-recover]').forEach(b => b.onclick = () => { voice.unlock(); location.hash = `#/workout/${b.dataset.recover}`; });
+}
+
+// ------------------------------------------------------------------ Calendario
+const STATUS = {
+  done: { icon: '✓', label: 'Hecha' },
+  partial: { icon: '◐', label: 'A medias' },
+  missed: { icon: '✗', label: 'No hecha' },
+  today: { icon: '●', label: 'Hoy toca' },
+  planned: { icon: '', label: 'Programada' },
+  rest: { icon: '', label: 'Descanso' },
+  extra: { icon: '+', label: 'Extra' },
+  none: { icon: '', label: 'Antes del plan' },
+};
+
+function renderCalendar(ym, selected) {
+  const now = new Date();
+  const [y, m] = (ym || ymd(now).slice(0, 7)).split('-').map(Number);
+  const first = new Date(y, m - 1, 1);
+  const days = new Date(y, m, 0).getDate();
+  const lead = (first.getDay() + 6) % 7;
+  const ws = workouts(), start = planStart();
+  const prev = ymd(new Date(y, m - 2, 1)).slice(0, 7), next = ymd(new Date(y, m, 1)).slice(0, 7);
+  let sched = 0, done = 0;
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push('<div class="cal-cell empty"></div>');
+  for (let d = 1; d <= days; d++) {
+    const ds = ymd(new Date(y, m - 1, d));
+    const st = dayStatus(ds, ws, start, now);
+    if (st.sched && ds <= ymd(now) && st.status !== 'none') { sched++; if (st.status === 'done') done++; }
+    cells.push(`<button class="cal-cell st-${st.status} ${ds === ymd(now) ? 'is-today' : ''} ${ds === selected ? 'is-sel' : ''}" data-day="${ds}">
+      <span class="num">${d}</span><span class="ses">${st.sched ?? ''}</span><span class="ico">${STATUS[st.status].icon}</span></button>`);
+  }
+  const pct = sched ? Math.round(100 * done / sched) : null;
+  view.innerHTML = `
+    <h2>Calendario</h2>
+    <div class="cal-head">
+      <a class="button" href="#/calendar/${prev}" aria-label="Mes anterior">‹</a>
+      <strong>${MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1)} ${y}</strong>
+      <a class="button" href="#/calendar/${next}" aria-label="Mes siguiente">›</a>
+    </div>
+    <div class="cal-grid">
+      ${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => `<div class="cal-dow">${d}</div>`).join('')}
+      ${cells.join('')}
+    </div>
+    <ul class="legend">
+      ${['done', 'partial', 'missed', 'today', 'planned', 'rest', 'extra'].map(k => `<li><span class="cal-dot st-${k}">${STATUS[k].icon}</span>${STATUS[k].label}</li>`).join('')}
+    </ul>
+    <p class="cal-stats">${pct === null ? 'Este mes aún no hay sesiones programadas hasta hoy.' : `Este mes: <strong>${done} de ${sched}</strong> sesiones hechas hasta hoy (${pct} %).`}</p>
+    <div id="day-detail"></div>
+  `;
+  view.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { location.hash = `#/calendar/${y}-${String(m).padStart(2, '0')}/${b.dataset.day}`; });
+  if (selected) showDay(selected);
+}
+
+function showDay(ds) {
+  const now = new Date();
+  const st = dayStatus(ds, workouts(), planStart(), now);
+  const d = parseYmd(ds);
+  const exName = id => EXERCISES.find(e => e.id === id)?.name ?? id;
+  const week = weekOfPlan(planStart(), d);
+  let html = `<section class="day-card"><h3>${esc(fechaLarga(d))}</h3>
+    <p><span class="cal-dot st-${st.status}">${STATUS[st.status].icon}</span> ${STATUS[st.status].label}${st.sched ? ` · ${esc(SESSIONS[st.sched].title)}` : ''}</p>`;
+  if (st.ws.length) {
+    for (const w of st.ws) {
+      const bySets = {};
+      (w.sets || []).filter(s => !s.skipped).forEach(s => { bySets[s.ex] = (bySets[s.ex] || 0) + 1; });
+      const recovered = ymd(w.start) !== ds ? ` (recuperada el ${esc(fechaLarga(w.start))})` : '';
+      html += `<p class="note">Sesión ${w.session}${recovered} · ${w.completed ? 'completada' : 'sin terminar'}</p>
+        <ul>${Object.entries(bySets).map(([ex, n]) => `<li>${esc(exName(ex))}: ${n} serie${n > 1 ? 's' : ''}</li>`).join('') || '<li>Ninguna serie registrada</li>'}</ul>`;
+    }
+  } else if (st.sched && st.status !== 'none') {
+    html += `<p class="note">Ejercicios de ese día:</p>${linesHtml(st.sched, week)}`;
+  }
+  if (st.status === 'missed' || st.status === 'partial' || st.status === 'today') {
+    html += `<button class="primary big" id="do-day">${st.status === 'today' ? 'Empezar la sesión' : 'Hacerla ahora (recuperar)'}</button>`;
+  }
+  html += '</section>';
+  $('#day-detail').innerHTML = html;
+  $('#do-day')?.addEventListener('click', () => { voice.unlock(); location.hash = `#/workout/${st.sched}/${ds}`; });
+}
+
+// Aviso diario (una vez al día, al abrir la app).
+function dailyNotice() {
+  const today = ymd(new Date());
+  if (!store.get('consent', false) || store.get('noticeShown', '') === today) return;
+  store.set('noticeShown', today);
+  const key = todaySession();
+  const d = $('#daily');
+  const next = nextSessionDate();
+  d.querySelector('.content').innerHTML = key
+    ? `<h2>Hoy te toca: Sesión ${key}</h2><p>${esc(SESSIONS[key].title)}</p>${linesHtml(key, weekOfPlan(planStart()))}`
+    : `<h2>🌿 Hoy es día de descanso</h2><p>Próxima sesión: ${next ? `${esc(fechaLarga(next.date))}, ${esc(SESSIONS[next.session].title)}` : ''}.</p>`;
+  d.showModal();
+  d.querySelector('button').onclick = () => d.close();
 }
 
 // ------------------------------------------------------------------ Plan semanal
@@ -62,10 +220,10 @@ function renderPlan() {
   const week = weekOfPlan(planStart());
   const ph = phaseForWeek(week);
   const today = todaySession();
-  const done = store.get('workouts', []);
   const exName = id => EXERCISES.find(e => e.id === id)?.name ?? id;
   const monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  const doneThisWeek = d => done.some(w => w.session === d.session && w.completed && new Date(w.start) >= monday && new Date(w.start).getDay() === d.dow);
+  const dateOf = d => { const x = new Date(monday); x.setDate(monday.getDate() + ((d.dow + 6) % 7)); return x; };
+  const stOf = d => dayStatus(ymd(dateOf(d)), workouts(), planStart());
   const blockRow = b => {
     const sets = b.fixed?.sets ?? ph.sets;
     const target = b.fixed?.target ?? b.repsOverride ?? ph.reps;
@@ -81,14 +239,14 @@ function renderPlan() {
     </div>
     <ul class="week">
       ${PLAN_DAYS.map(d => `<li class="${d.dow === new Date().getDay() ? 'today' : ''}">
-        <span>${d.name}</span><strong>Sesión ${d.session}</strong>${doneThisWeek(d) ? '<em>✓ hecha</em>' : ''}</li>`).join('')}
+        <span>${d.name} ${dateOf(d).getDate()}</span><strong>Sesión ${d.session}</strong><em class="st-txt st-${stOf(d).status}">${STATUS[stOf(d).status].icon} ${STATUS[stOf(d).status].label}</em></li>`).join('')}
     </ul>
     <p class="note">Miércoles, sábado y domingo: descanso de mancuernas. Si te apetece, esos días puedes hacer sólo «Equilibrio» y «Postura erguida» (las guías recomiendan practicar el equilibrio a diario).</p>
     ${['A', 'B'].map(k => `
       <section class="session-card">
         <h3>${esc(SESSIONS[k].title)}</h3>
         <table class="plan">${SESSIONS[k].blocks.map(blockRow).join('')}</table>
-        <button class="${today === k ? 'primary' : ''} big" data-go="${k}">${today === k ? 'Empezar la sesión de hoy' : `Hacer la sesión ${k}`}</button>
+        <button class="${today === k ? 'primary' : ''} big" data-go="${k}/${ymd(new Date())}">${today === k ? 'Empezar la sesión de hoy' : `Hacer la sesión ${k}`}</button>
       </section>`).join('')}
     <details><summary>Cómo progresa el plan</summary>
       <table class="plan">${PHASES.map(p => `<tr><td>Semanas ${p.from}${p.to === Infinity ? ' en adelante' : `–${p.to}`}<br><small>${esc(p.name)}</small></td><td>${p.sets} × ${p.reps}</td></tr>`).join('')}</table>
@@ -101,11 +259,11 @@ function renderPlan() {
 }
 
 // Ejecuta una sesión completa: serie a serie, con descansos.
-function renderWorkout(key) {
+function renderWorkout(key, forDate) {
   if (!SESSIONS[key]) return renderPlan();
   const week = weekOfPlan(planStart());
   const steps = buildSteps(key, week);
-  const wlog = { session: key, week, start: Date.now(), sets: [], completed: false };
+  const wlog = { session: key, week, start: Date.now(), forDate: forDate || ymd(new Date()), sets: [], completed: false };
   let i = 0;
   const exOf = st => EXERCISES.find(e => e.id === st.ex);
   const sub = st => `Serie ${st.set} de ${st.sets}${st.side ? ` · ${st.side}` : ''}`;
@@ -178,13 +336,8 @@ function renderWorkout(key) {
 }
 
 function nextSessionText() {
-  const now = new Date();
-  for (let k = 1; k <= 7; k++) {
-    const d = new Date(now); d.setDate(now.getDate() + k);
-    const pd = PLAN_DAYS.find(x => x.dow === d.getDay());
-    if (pd) return `${pd.name}, ${SESSIONS[pd.session].title}`;
-  }
-  return '';
+  const n = nextSessionDate();
+  return n ? `${fechaLarga(n.date)}, ${SESSIONS[n.session].title}` : '';
 }
 
 function renderDetail(id) {
@@ -362,18 +515,19 @@ function consent() {
   if (store.get('consent', false)) return;
   const d = $('#consent');
   d.showModal();
-  $('#accept').onclick = () => { store.set('consent', true); d.close(); voice.unlock(); };
+  $('#accept').onclick = () => { store.set('consent', true); d.close(); voice.unlock(); dailyNotice(); };
 }
 
 // ------------------------------------------------------------------ Router
 function route() {
   cleanup?.(); cleanup = null;
-  const [, a, b] = location.hash.split('/');
+  const [, a, b, c] = location.hash.split('/');
   document.querySelectorAll('.tabs a').forEach(x => x.classList.toggle('active', x.getAttribute('href') === `#/${a ?? ''}`));
   if (a === 'ex') renderDetail(b);
   else if (a === 'go') renderSession(b);
   else if (a === 'plan') renderPlan();
-  else if (a === 'workout') renderWorkout(b);
+  else if (a === 'workout') renderWorkout(b, c);
+  else if (a === 'calendar') renderCalendar(b, c);
   else if (a === 'history') renderHistory();
   else if (a === 'about') renderAbout();
   else renderHome();
@@ -382,6 +536,7 @@ function route() {
 window.addEventListener('hashchange', route);
 route();
 consent();
+dailyNotice();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.warn);
 // Precarga el detector en segundo plano para que la primera sesión arranque antes.
