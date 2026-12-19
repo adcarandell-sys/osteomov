@@ -2,14 +2,14 @@
 // Índices: https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
 export const LM = {
   NOSE: 0, L_EAR: 7, R_EAR: 8,
-  L_SHOULDER: 11, R_SHOULDER: 12, L_WRIST: 15, R_WRIST: 16,
+  L_SHOULDER: 11, R_SHOULDER: 12, L_ELBOW: 13, R_ELBOW: 14, L_WRIST: 15, R_WRIST: 16,
   L_HIP: 23, R_HIP: 24, L_KNEE: 25, R_KNEE: 26,
   L_ANKLE: 27, R_ANKLE: 28, L_HEEL: 29, R_HEEL: 30, L_TOE: 31, R_TOE: 32,
 };
 
 export const SIDE = {
-  left:  { ear: LM.L_EAR, shoulder: LM.L_SHOULDER, hip: LM.L_HIP, knee: LM.L_KNEE, ankle: LM.L_ANKLE, heel: LM.L_HEEL, toe: LM.L_TOE },
-  right: { ear: LM.R_EAR, shoulder: LM.R_SHOULDER, hip: LM.R_HIP, knee: LM.R_KNEE, ankle: LM.R_ANKLE, heel: LM.R_HEEL, toe: LM.R_TOE },
+  left:  { ear: LM.L_EAR, shoulder: LM.L_SHOULDER, hip: LM.L_HIP, knee: LM.L_KNEE, ankle: LM.L_ANKLE, heel: LM.L_HEEL, toe: LM.L_TOE, elbow: LM.L_ELBOW, wrist: LM.L_WRIST },
+  right: { ear: LM.R_EAR, shoulder: LM.R_SHOULDER, hip: LM.R_HIP, knee: LM.R_KNEE, ankle: LM.R_ANKLE, heel: LM.R_HEEL, toe: LM.R_TOE, elbow: LM.R_ELBOW, wrist: LM.R_WRIST },
 };
 
 // Pasa de coordenadas normalizadas a píxeles para que los ángulos respeten la relación de aspecto.

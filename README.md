@@ -22,6 +22,15 @@ mucha flexión de columna (consenso ROS 2022; BHOF *Moving Safely*).
 
 Bibliografía completa en la pestaña **Info** de la app y en `js/sources.js`.
 
+## Plan semanal (v0.2)
+
+Pestaña **Plan**: 4 sesiones por semana (lunes A, martes B, jueves A, viernes B) con mancuernas de 3 kg,
+progresión automática por semanas, series guiadas con cámara, descansos cronometrados y registro de sesiones.
+Detalle y fundamento en [PLAN.md](PLAN.md).
+
+Ejercicios con mancuernas añadidos: sentadilla a silla, zancada estática, press de hombros sentado,
+remo con apoyo y curl de bíceps, todos con corrección por cámara y voz.
+
 ## Publicar en GitHub Pages
 
 1. Crea un repositorio en GitHub y sube todo el contenido de esta carpeta.

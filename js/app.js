@@ -3,6 +3,7 @@ import { SOURCES } from './sources.js';
 import { Voice, numero } from './voice.js';
 import { loadLandmarker, startCamera, stopCamera, runLoop, drawSkeleton } from './pose.js';
 import { Sustain } from './geom.js';
+import { PLAN_DAYS, PHASES, SESSIONS, REST_SECONDS, phaseForWeek, weekOfPlan, todaySession, buildSteps } from './plan.js';
 
 const $ = sel => document.querySelector(sel);
 const view = $('#view');
@@ -24,22 +25,166 @@ function sourceList(keys) {
 }
 
 // ------------------------------------------------------------------ Pantallas
+function exCards(list) {
+  return `<ul class="cards">${list.map(e => `
+    <li><a class="card" href="#/ex/${e.id}">
+      <span class="tag">${esc(e.goal)}${e.dumbbells ? ' · 3 kg' : ''}</span>
+      <strong>${esc(e.name)}</strong>
+      <span>${esc(e.short)}</span>
+      <span class="meta">Cámara ${e.view === 'lateral' ? 'de lado' : 'de frente'}</span>
+    </a></li>`).join('')}</ul>`;
+}
+
 function renderHome() {
+  const today = todaySession();
   view.innerHTML = `
-    <section class="intro">
-      <p>Ejercicios recomendados por guías de osteoporosis. La cámara observa tu postura y una voz te corrige.</p>
-    </section>
-    <ul class="cards">
-      ${EXERCISES.map(e => `
-        <li><a class="card" href="#/ex/${e.id}">
-          <span class="tag">${esc(e.goal)}</span>
-          <strong>${esc(e.name)}</strong>
-          <span>${esc(e.short)}</span>
-          <span class="meta">Cámara ${e.view === 'lateral' ? 'de lado' : 'de frente'}</span>
-        </a></li>`).join('')}
-    </ul>
+    <a class="card plan-cta" href="#/plan">
+      <span class="tag">Plan semanal</span>
+      <strong>${today ? `Hoy toca: ${esc(SESSIONS[today].title)}` : 'Hoy es día de descanso'}</strong>
+      <span>4 sesiones por semana (lunes, martes, jueves y viernes) con mancuernas de 3 kg.</span>
+    </a>
+    <h3>Sin material</h3>
+    ${exCards(EXERCISES.filter(e => !e.dumbbells))}
+    <h3>Con mancuernas (3 kg)</h3>
+    ${exCards(EXERCISES.filter(e => e.dumbbells))}
     <p class="note">Las guías recomiendan combinar ejercicios de fuerza, de impacto, de equilibrio y de postura, y evitar posturas con mucha flexión de la columna.</p>
   `;
+}
+
+// ------------------------------------------------------------------ Plan semanal
+function planStart() {
+  let s = store.get('planStart', null);
+  if (!s) { s = new Date().toISOString(); store.set('planStart', s); }
+  return s;
+}
+
+function renderPlan() {
+  const week = weekOfPlan(planStart());
+  const ph = phaseForWeek(week);
+  const today = todaySession();
+  const done = store.get('workouts', []);
+  const exName = id => EXERCISES.find(e => e.id === id)?.name ?? id;
+  const monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const doneThisWeek = d => done.some(w => w.session === d.session && w.completed && new Date(w.start) >= monday && new Date(w.start).getDay() === d.dow);
+  const blockRow = b => {
+    const sets = b.fixed?.sets ?? ph.sets;
+    const target = b.fixed?.target ?? b.repsOverride ?? ph.reps;
+    const e = EXERCISES.find(x => x.id === b.ex);
+    const unit = e.unit === 'reps' ? 'rep.' : `× ${e.holdSeconds} s`;
+    return `<tr><td><a href="#/ex/${b.ex}">${esc(exName(b.ex))}</a><br><small>${esc(b.role)}</small></td><td>${sets} × ${target} ${unit}${b.perSide ? '<br><small>por lado</small>' : ''}</td></tr>`;
+  };
+  view.innerHTML = `
+    <h2>Plan semanal</h2>
+    <div class="phase">
+      <strong>Semana ${week} · Fase «${esc(ph.name)}»</strong>
+      <p>${esc(ph.note)}</p>
+    </div>
+    <ul class="week">
+      ${PLAN_DAYS.map(d => `<li class="${d.dow === new Date().getDay() ? 'today' : ''}">
+        <span>${d.name}</span><strong>Sesión ${d.session}</strong>${doneThisWeek(d) ? '<em>✓ hecha</em>' : ''}</li>`).join('')}
+    </ul>
+    <p class="note">Miércoles, sábado y domingo: descanso de mancuernas. Si te apetece, esos días puedes hacer sólo «Equilibrio» y «Postura erguida» (las guías recomiendan practicar el equilibrio a diario).</p>
+    ${['A', 'B'].map(k => `
+      <section class="session-card">
+        <h3>${esc(SESSIONS[k].title)}</h3>
+        <table class="plan">${SESSIONS[k].blocks.map(blockRow).join('')}</table>
+        <button class="${today === k ? 'primary' : ''} big" data-go="${k}">${today === k ? 'Empezar la sesión de hoy' : `Hacer la sesión ${k}`}</button>
+      </section>`).join('')}
+    <details><summary>Cómo progresa el plan</summary>
+      <table class="plan">${PHASES.map(p => `<tr><td>Semanas ${p.from}${p.to === Infinity ? ' en adelante' : `–${p.to}`}<br><small>${esc(p.name)}</small></td><td>${p.sets} × ${p.reps}</td></tr>`).join('')}</table>
+      <p class="note">Descanso de ${REST_SECONDS} s entre series. Fundamento: fuerza al menos 2 veces por semana por grupo muscular, 8–12 repeticiones, empezando suave para aprender la técnica y progresando hasta 3 series; equilibrio y extensores de la espalda a diario. El reparto por semanas y los descansos son decisiones de la app.</p>
+      <p><button id="restart">Reiniciar el plan desde la semana 1</button></p>
+    </details>
+  `;
+  view.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { voice.unlock(); location.hash = `#/workout/${b.dataset.go}`; });
+  $('#restart').onclick = () => { if (confirm('¿Volver a la semana 1?')) { store.set('planStart', new Date().toISOString()); renderPlan(); } };
+}
+
+// Ejecuta una sesión completa: serie a serie, con descansos.
+function renderWorkout(key) {
+  if (!SESSIONS[key]) return renderPlan();
+  const week = weekOfPlan(planStart());
+  const steps = buildSteps(key, week);
+  const wlog = { session: key, week, start: Date.now(), sets: [], completed: false };
+  let i = 0;
+  const exOf = st => EXERCISES.find(e => e.id === st.ex);
+  const sub = st => `Serie ${st.set} de ${st.sets}${st.side ? ` · ${st.side}` : ''}`;
+  const save = () => { const ws = store.get('workouts', []); const k = ws.findIndex(w => w.start === wlog.start); if (k >= 0) ws[k] = wlog; else ws.unshift(wlog); store.set('workouts', ws.slice(0, 500)); };
+
+  const intro = () => {
+    cleanup?.(); cleanup = null;
+    if (i >= steps.length) return summary();
+    const st = steps[i], e = exOf(st);
+    const prev = steps[i - 1];
+    const newExercise = !prev || prev.ex !== st.ex;
+    view.innerHTML = `
+      <a class="back" href="#/plan">‹ Plan</a>
+      <p class="note">${esc(SESSIONS[key].title)} · paso ${i + 1} de ${steps.length}</p>
+      <h2>${esc(e.name)}</h2>
+      <p class="pill">${esc(sub(st))} · ${st.target} ${e.unit === 'reps' ? 'repeticiones' : `veces ${e.holdSeconds} s`}</p>
+      ${e.dumbbells ? '<p class="pill db">Mancuernas de 3 kg</p>' : ''}
+      ${newExercise ? `<div class="camera-tip"><span class="icon">📱</span><p>${esc(e.camera)}</p></div>
+      <ol class="steps">${e.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+      <p class="safety">⚠️ ${esc(e.safety)}</p>` : `<p>${st.side && prev.side !== st.side ? 'Cambia de lado: date la vuelta para que el lado que trabaja quede hacia la cámara.' : 'Misma posición de cámara que en la serie anterior.'}</p>`}
+      <button class="primary big" id="go">Empezar ${newExercise ? 'con cámara' : 'la serie'}</button>
+      <p><button id="skip">Saltar esta serie</button></p>`;
+    $('#go').onclick = () => {
+      voice.unlock();
+      renderSession(st.ex, {
+        target: st.target,
+        subtitle: sub(st),
+        intro: newExercise ? `${e.name}. ${sub(st)}. ${e.camera}` : `${sub(st)}. Cuando quieras.`,
+        meta: { plan: key, set: st.set, side: st.side },
+        onDone: log => { wlog.sets.push({ ex: st.ex, set: st.set, side: st.side, reps: log.reps, target: st.target, manual: !!log.manual }); save(); i++; rest(); },
+        onStop: () => { save(); cleanup?.(); cleanup = null; location.hash = '#/plan'; },
+      });
+    };
+    $('#skip').onclick = () => { wlog.sets.push({ ex: st.ex, set: st.set, side: st.side, skipped: true }); i++; intro(); };
+  };
+
+  const rest = () => {
+    cleanup?.(); cleanup = null;
+    if (i >= steps.length) return summary();
+    let left = REST_SECONDS;
+    const next = steps[i];
+    view.innerHTML = `
+      <div class="rest">
+        <p>Descansa</p>
+        <div class="big-timer" id="timer">${left}</div>
+        <p>Siguiente: <strong>${esc(exOf(next).name)}</strong><br>${esc(sub(next))}</p>
+        <button class="primary big" id="next">Seguir ya</button>
+      </div>`;
+    voice.say(`Bien hecho. Descansa ${REST_SECONDS} segundos.`, { key: 'rest', gap: 0, priority: true });
+    const iv = setInterval(() => {
+      left--; const el = $('#timer'); if (el) el.textContent = left;
+      if (left === 10) voice.say('Diez segundos.', { key: 'rest10', gap: 0 });
+      if (left <= 0) { clearInterval(iv); intro(); }
+    }, 1000);
+    cleanup = () => clearInterval(iv);
+    $('#next').onclick = () => { clearInterval(iv); intro(); };
+  };
+
+  const summary = () => {
+    wlog.completed = true; wlog.end = Date.now(); save();
+    const doneSets = wlog.sets.filter(s => !s.skipped).length;
+    voice.say('Sesión terminada. ¡Muy buen trabajo!', { key: 'end', gap: 0, priority: true });
+    view.innerHTML = `
+      <h2>¡Sesión ${key} terminada!</h2>
+      <p>Series hechas: <strong>${doneSets}</strong> de ${steps.length}. Duración: ${Math.round((wlog.end - wlog.start) / 60000)} min.</p>
+      <p>Próxima sesión: ${esc(nextSessionText())}</p>
+      <a class="card" href="#/plan"><strong>Volver al plan</strong></a>`;
+  };
+  intro();
+}
+
+function nextSessionText() {
+  const now = new Date();
+  for (let k = 1; k <= 7; k++) {
+    const d = new Date(now); d.setDate(now.getDate() + k);
+    const pd = PLAN_DAYS.find(x => x.dow === d.getDay());
+    if (pd) return `${pd.name}, ${SESSIONS[pd.session].title}`;
+  }
+  return '';
 }
 
 function renderDetail(id) {
@@ -70,10 +215,10 @@ function renderDetail(id) {
 
 let cleanup = null;
 
-async function renderSession(id) {
+async function renderSession(id, opts = {}) {
   const e = EXERCISES.find(x => x.id === id);
   if (!e) return renderHome();
-  const target = store.get(`target:${id}`, e.defaultTarget);
+  const target = opts.target ?? store.get(`target:${id}`, e.defaultTarget);
   let facing = store.get('facing', 'user');
   view.innerHTML = `
     <div class="session">
@@ -83,6 +228,7 @@ async function renderSession(id) {
       </div>
       <div class="hud">
         <div class="counter"><span id="reps">0</span><small>/ ${target}</small></div>
+        <div class="setinfo">${esc(e.name)}${opts.subtitle ? ` · ${esc(opts.subtitle)}` : ''}</div>
         <div class="status" id="status">Cargando el detector de postura…</div>
         <div class="progress"><div id="bar"></div></div>
       </div>
@@ -90,12 +236,13 @@ async function renderSession(id) {
       <div class="controls">
         <button id="flip" aria-label="Cambiar cámara">🔄</button>
         <button id="mute" aria-label="Voz">${voice.enabled ? '🔊' : '🔇'}</button>
-        <button class="danger" id="stop">Terminar</button>
+        ${opts.onDone ? '<button id="done" aria-label="Marcar serie como hecha">✓</button>' : ''}
+        <button class="danger" id="stop">${opts.onDone ? 'Salir' : 'Terminar'}</button>
       </div>
     </div>`;
   document.body.classList.add('in-session');
   const video = $('#video'), canvas = $('#canvas'), g = canvas.getContext('2d');
-  const log = { exercise: id, start: Date.now(), cues: {}, reps: 0, target };
+  const log = { exercise: id, start: Date.now(), cues: {}, reps: 0, target, ...(opts.meta || {}) };
   let stopLoop = null, finished = false;
 
   const showCue = text => {
@@ -117,11 +264,13 @@ async function renderSession(id) {
     stopLoop?.(); stopCamera(video);
     log.end = Date.now(); log.completed = completed;
     if (log.reps > 0) { const h = store.get('history', []); h.unshift(log); store.set('history', h.slice(0, 300)); }
-    if (completed) voice.say('Ejercicio terminado. ¡Buen trabajo!', { key: 'end', gap: 0, priority: true });
+    if (completed && !opts.onDone) voice.say('Ejercicio terminado. ¡Buen trabajo!', { key: 'end', gap: 0, priority: true });
+    if (completed && opts.onDone) setTimeout(() => opts.onDone(log), 1800);
   };
   cleanup = () => { finish(false); document.body.classList.remove('in-session'); voice.onSay = null; };
 
-  $('#stop').onclick = () => { finish(false); location.hash = '#/history'; };
+  $('#stop').onclick = () => { finish(false); if (opts.onStop) opts.onStop(log); else location.hash = '#/history'; };
+  $('#done')?.addEventListener('click', () => { log.manual = true; finish(true); });
   $('#mute').onclick = ev => { voice.enabled = !voice.enabled; store.set('voice', voice.enabled); if (!voice.enabled) voice.stop(); ev.currentTarget.textContent = voice.enabled ? '🔊' : '🔇'; };
   $('#flip').onclick = async () => {
     facing = facing === 'user' ? 'environment' : 'user'; store.set('facing', facing);
@@ -136,7 +285,7 @@ async function renderSession(id) {
     const resize = () => { canvas.width = video.videoWidth; canvas.height = video.videoHeight; };
     resize(); video.addEventListener('resize', resize);
     $('#status').textContent = 'Colócate según las indicaciones';
-    voice.say(`${e.name}. ${e.camera}`, { key: 'intro', gap: 0, priority: true });
+    voice.say(opts.intro ?? `${e.name}. ${e.camera}`, { key: 'intro', gap: 0, priority: true });
     let lastSeen = performance.now();
     stopLoop = runLoop(video, lm, (lms, t) => {
       const w = canvas.width, h = canvas.height;
@@ -153,7 +302,10 @@ async function renderSession(id) {
       $('#reps').textContent = r.reps;
       $('#status').textContent = r.label;
       $('#bar').style.width = `${Math.round(Math.min(1, r.progress ?? r.reps / target) * 100)}%`;
-      if (r.reps >= target && !finished) { finish(true); $('#status').textContent = '¡Completado!'; setTimeout(() => { if (location.hash === `#/go/${id}`) location.hash = '#/history'; }, 3500); }
+      if (r.reps >= target && !finished) {
+        finish(true); $('#status').textContent = '¡Serie completada!';
+        if (!opts.onDone) setTimeout(() => { if (location.hash === `#/go/${id}`) location.hash = '#/history'; }, 3500);
+      }
     });
   } catch (err) {
     console.error(err);
@@ -220,6 +372,8 @@ function route() {
   document.querySelectorAll('.tabs a').forEach(x => x.classList.toggle('active', x.getAttribute('href') === `#/${a ?? ''}`));
   if (a === 'ex') renderDetail(b);
   else if (a === 'go') renderSession(b);
+  else if (a === 'plan') renderPlan();
+  else if (a === 'workout') renderWorkout(b);
   else if (a === 'history') renderHistory();
   else if (a === 'about') renderAbout();
   else renderHome();

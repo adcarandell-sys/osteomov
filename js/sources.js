@@ -15,6 +15,11 @@ export const SOURCES = {
     detail: 'PMID 25510579. Equilibrio diario y resistencia de extensores de columna; consulta con fisioterapeuta tras fractura vertebral.',
     url: 'https://pubmed.ncbi.nlm.nih.gov/25510579/',
   },
+  ttfCanada: {
+    label: 'Osteoporosis Canada — Too Fit To Fracture: fuerza 2 o más veces por semana aumentando la dificultad; sentadilla, zancada, bisagra y puente; 8–12 repeticiones por ejercicio para piernas, brazos, pecho, hombros y espalda (con peso corporal, bandas o pesas).',
+    detail: 'osteoporosis.ca (página y resumen de una página). Folleto: bonehealthandosteoporosis.org/wp-content/uploads/2016/09/OC-Too-Fit-To-Fracture-Osteo-Exercise-Book.pdf',
+    url: 'https://osteoporosis.ca/too-fit-to-fracture/',
+  },
   rosStrength: {
     label: 'Royal Osteoporosis Society — Bone and muscle strengthening (incluye sit-to-stand en el nivel 1).',
     detail: 'theros.org.uk',

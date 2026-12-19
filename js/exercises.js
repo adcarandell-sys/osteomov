@@ -10,9 +10,14 @@ const T = {
   heel: { up: 0.20, down: 0.08, hold: 3000, lean: 12, fastDropMs: 250 },
   leg: { lift: 0.08, sideLean: 0.12, shoulderTilt: 10 },
   posture: { headFwd: 0.18, chinDown: 30, chinUp: -15, lean: 10, hold: 5000 },
+  split: { down: 115, up: 155, lean: 20, partial: 135 },
+  press: { upElbow: 150, downElbow: 105, asym: 0.35, side: 0.12 },
+  row: { maxLean: 55, minLean: 15, headAngle: 145, up: 95, down: 145 },
+  curl: { up: 65, down: 145, elbowOut: 0.55, side: 0.12 },
   global: { flexionWarn: 45 },
 };
 
+const UPPER = [LM.L_SHOULDER, LM.R_SHOULDER, LM.L_ELBOW, LM.R_ELBOW, LM.L_WRIST, LM.R_WRIST];
 const FULL_BODY = [LM.L_SHOULDER, LM.R_SHOULDER, LM.L_HIP, LM.R_HIP, LM.L_ANKLE, LM.R_ANKLE];
 
 function sideIdx(s) { return [s.shoulder, s.hip, s.knee, s.ankle]; }
@@ -98,6 +103,110 @@ export const EXERCISES = [
     sources: ['rosPosture', 'nofSpine', 'ros2022'],
     adaptedNote: 'Adaptación de la app: combina la consigna de posición de cabeza de BHOF ("head presses") con la recomendación de extensión de columna del consenso ROS. Revisa el vídeo de la ROS para la técnica original.',
     create: createPosture,
+  },
+
+  // ---------------------------------------------------------------- Con mancuernas (3 kg)
+  {
+    id: 'db-sit-to-stand',
+    name: 'Sentadilla a silla con mancuernas',
+    short: 'Piernas y cadera, con una mancuerna en cada mano',
+    goal: 'Fuerza muscular y ósea',
+    dumbbells: true,
+    view: 'lateral',
+    unit: 'reps',
+    defaultTarget: 10,
+    camera: 'Teléfono de lado, a la altura de la cadera, a 2–3 metros. Debe verse tu cuerpo entero de perfil, sentado en la silla.',
+    steps: [
+      'Silla firme sin reposabrazos, apoyada contra la pared.',
+      'Sentado cerca del borde, una mancuerna en cada mano con los brazos estirados a los lados del cuerpo.',
+      'Inclínate un poco hacia delante desde la cadera, con la espalda recta y la mirada al frente.',
+      'Ponte de pie despacio empujando con las piernas, hasta quedar erguido.',
+      'Vuelve a sentarte despacio y con control.',
+    ],
+    safety: 'Domina antes la versión sin peso. Evita encorvar la espalda. Si pierdes el equilibrio, deja las mancuernas en el suelo.',
+    sources: ['ttfCanada', 'rosStrength', 'ros2022', 'ttf2014'],
+    create: createSitToStand,
+  },
+  {
+    id: 'split-squat',
+    name: 'Zancada estática con mancuernas',
+    short: 'Piernas y cadera, una pierna delante de otra',
+    goal: 'Fuerza muscular y ósea',
+    dumbbells: true,
+    view: 'lateral',
+    unit: 'reps',
+    defaultTarget: 8,
+    perSide: true,
+    camera: 'Teléfono de lado, a la altura de la cadera, a 2–3 metros. Deben verse tus dos piernas de perfil.',
+    steps: [
+      'De pie junto a un apoyo estable. Da un paso largo: un pie delante y el otro detrás, con el talón de atrás levantado.',
+      'Sujeta una mancuerna en la mano del lado contrario al apoyo (o una en cada mano si tienes buen equilibrio).',
+      'Con el tronco erguido, baja doblando ambas rodillas, hasta donde te resulte cómodo.',
+      'Sube empujando con la pierna de delante. Completa las repeticiones y cambia de pierna.',
+    ],
+    safety: 'Si te cuesta el equilibrio, hazla sin peso y con una mano en el apoyo. No dejes que el tronco se vaya hacia delante.',
+    sources: ['ttfCanada', 'rosStrength', 'ros2022'],
+    create: createSplitSquat,
+  },
+  {
+    id: 'shoulder-press',
+    name: 'Press de hombros sentado',
+    short: 'Hombros y brazos, sentado con la espalda apoyada',
+    goal: 'Fuerza de tren superior',
+    dumbbells: true,
+    view: 'frontal',
+    unit: 'reps',
+    defaultTarget: 10,
+    camera: 'Teléfono de frente, a la altura del pecho, a 1,5–2 metros. Deben verse tu cabeza, tronco y brazos estirados por encima de la cabeza.',
+    steps: [
+      'Siéntate en una silla firme, con la espalda apoyada en el respaldo y los pies en el suelo al ancho de la cadera.',
+      'Mancuernas a la altura de los hombros, codos por debajo de las manos.',
+      'Sube las dos mancuernas a la vez por encima de la cabeza, sin arquear la espalda.',
+      'Baja despacio hasta la altura de los hombros.',
+    ],
+    safety: 'Mantén la espalda apoyada en el respaldo. Si tienes dolor de hombro, no hagas este ejercicio.',
+    sources: ['ttfCanada', 'ros2022'],
+    create: createShoulderPress,
+  },
+  {
+    id: 'db-row',
+    name: 'Remo con mancuerna con apoyo',
+    short: 'Espalda (músculos que te mantienen erguido)',
+    goal: 'Fuerza de espalda y postura',
+    dumbbells: true,
+    view: 'lateral',
+    unit: 'reps',
+    defaultTarget: 10,
+    perSide: true,
+    camera: 'Teléfono de lado, a la altura de la cadera, a 2 metros. El brazo que levanta la mancuerna debe quedar del lado de la cámara.',
+    steps: [
+      'De pie frente a una encimera o mesa firme. Apoya una mano en ella y retrasa un pie.',
+      'Inclina el tronco un poco hacia delante doblando la cadera (no la espalda): espalda recta y cabeza alineada con ella.',
+      'Con la otra mano, sube la mancuerna hacia la cadera llevando el codo hacia atrás y juntando el omóplato.',
+      'Baja despacio. Completa las repeticiones y cambia de lado.',
+    ],
+    safety: 'Este ejercicio incluye inclinarse hacia delante: hazlo sólo con la espalda recta y si tu fisioterapeuta lo aprueba. No lo hagas si has tenido fractura vertebral sin consultar antes.',
+    sources: ['ttfCanada', 'ros2022', 'bhofSafe'],
+    create: createRow,
+  },
+  {
+    id: 'biceps-curl',
+    name: 'Flexión de codos (curl) de pie',
+    short: 'Brazos',
+    goal: 'Fuerza de tren superior',
+    dumbbells: true,
+    view: 'frontal',
+    unit: 'reps',
+    defaultTarget: 10,
+    camera: 'Teléfono de frente, a la altura del pecho, a 2 metros. Deben verse tu tronco y tus brazos.',
+    steps: [
+      'De pie y erguido, pies al ancho de la cadera, una mancuerna en cada mano con las palmas hacia delante.',
+      'Con los codos pegados al cuerpo, sube las mancuernas despacio doblando los codos.',
+      'Baja despacio hasta estirar los brazos. No balancees el cuerpo.',
+    ],
+    safety: 'Si te cuesta mantener el equilibrio de pie, hazlo sentado en una silla firme.',
+    sources: ['ttfCanada', 'ros2022'],
+    create: createCurl,
   },
 ];
 
@@ -311,9 +420,128 @@ function createPosture(ctx, ex) {
   };
 }
 
+// --------------------------------------------------------------------------------------------
+// Zancada estática: se usa la rodilla más flexionada (la de delante o la de detrás, ambas bajan).
+function createSplitSquat(ctx) {
+  const sm = new Smoother(0.4), sus = new Sustain();
+  const st = { down: false, reps: 0, min: 180, started: false };
+  return {
+    update(lms, w, h, t) {
+      const p = pts(lms, w, h);
+      const s = bestSide(p);
+      const need = [LM.L_HIP, LM.R_HIP, LM.L_KNEE, LM.R_KNEE, LM.L_ANKLE, LM.R_ANKLE, s.shoulder];
+      if (!commonChecks(p, need, t, ctx)) return { ok: false, reps: st.reps, label: 'Buscando tus piernas…' };
+      const kL = angle(p[LM.L_HIP], p[LM.L_KNEE], p[LM.L_ANKLE]);
+      const kR = angle(p[LM.R_HIP], p[LM.R_KNEE], p[LM.R_ANKLE]);
+      const knee = sm.s('knee', Math.min(kL, kR));
+      const lean = sm.s('lean', trunkLean(p, s));
+      const issues = [];
+      if (knee < T.split.up) { st.started = true; st.min = Math.min(st.min, knee); }
+      if (!st.down && knee < T.split.down) st.down = true;
+      if (knee > T.split.up && st.started) {
+        if (st.down) { st.reps++; ctx.count(st.reps); }
+        else if (st.min < T.split.partial + 15) ctx.cue('partial', 'Baja un poco más, hasta donde te resulte cómodo.', { gap: 10000 });
+        st.down = false; st.started = false; st.min = 180;
+      }
+      if (sus.check('lean', lean > T.split.lean, t, 700)) { issues.push('lean'); ctx.cue('lean', 'Mantén el tronco erguido, no te inclines hacia delante.'); }
+      return { ok: issues.length === 0, reps: st.reps, label: st.down ? 'Abajo: sube empujando con la pierna de delante' : (st.started ? 'Bajando…' : 'Arriba'), metrics: { rodilla: knee, tronco: lean } };
+    },
+  };
+}
+
+// --------------------------------------------------------------------------------------------
+// Press de hombros sentado (cámara de frente).
+function createShoulderPress(ctx) {
+  const sm = new Smoother(0.4), sus = new Sustain();
+  const st = { phase: 'unknown', reps: 0, peak: 0 };
+  return {
+    update(lms, w, h, t) {
+      const p = pts(lms, w, h);
+      if (!commonChecks(p, [...UPPER, LM.NOSE], t, ctx)) return { ok: false, reps: st.reps, label: 'Buscando tus brazos…' };
+      const eL = angle(p[LM.L_SHOULDER], p[LM.L_ELBOW], p[LM.L_WRIST]);
+      const eR = angle(p[LM.R_SHOULDER], p[LM.R_ELBOW], p[LM.R_WRIST]);
+      const elbow = sm.s('elbow', (eL + eR) / 2);
+      const shW = dist(p[LM.L_SHOULDER], p[LM.R_SHOULDER]) || 1;
+      const asym = sm.s('asym', Math.abs(p[LM.L_WRIST].y - p[LM.R_WRIST].y) / shW);
+      const nose = p[LM.NOSE];
+      const wristsUp = p[LM.L_WRIST].y < nose.y && p[LM.R_WRIST].y < nose.y;
+      const ms = mid(p[LM.L_SHOULDER], p[LM.R_SHOULDER]);
+      const side = sm.s('side', Math.abs(nose.x - ms.x) / shW);
+      const issues = [];
+
+      if (wristsUp && elbow > T.press.upElbow) {
+        if (st.phase === 'down' || st.phase === 'rising') { st.reps++; ctx.count(st.reps); }
+        st.phase = 'up';
+      } else if (elbow < T.press.downElbow) {
+        if (st.phase === 'rising' && st.peak < T.press.upElbow) ctx.cue('partial', 'Sube los brazos un poco más, por encima de la cabeza.', { gap: 9000 });
+        st.phase = 'down'; st.peak = elbow;
+      } else if (st.phase === 'down') { st.phase = 'rising'; st.peak = elbow; }
+      else if (st.phase === 'rising') st.peak = Math.max(st.peak, elbow);
+      else if (st.phase === 'up') st.phase = 'lowering';
+
+      if (st.phase !== 'unknown' && sus.check('asym', asym > T.press.asym, t, 500)) { issues.push('asym'); ctx.cue('asym', 'Sube y baja los dos brazos a la vez.'); }
+      if (sus.check('side', side > T.press.side * 3, t, 800)) { issues.push('side'); ctx.cue('side', 'Mantén el tronco recto y la cabeza centrada.'); }
+      const label = { up: 'Arriba', down: 'Abajo', rising: 'Subiendo', lowering: 'Bajando despacio', unknown: 'Mancuernas a la altura de los hombros' }[st.phase];
+      return { ok: issues.length === 0, reps: st.reps, label, metrics: { codos: elbow, asimetría: asym * 100 } };
+    },
+  };
+}
+
+// --------------------------------------------------------------------------------------------
+// Remo con apoyo (cámara de lado). Se analiza el brazo del lado de la cámara.
+function createRow(ctx) {
+  const sm = new Smoother(0.4), sus = new Sustain();
+  const st = { up: false, reps: 0, armed: false };
+  return {
+    update(lms, w, h, t) {
+      const p = pts(lms, w, h);
+      const s = bestSide(p);
+      if (!commonChecks(p, [s.ear, s.shoulder, s.elbow, s.wrist, s.hip], t, ctx)) return { ok: false, reps: st.reps, label: 'Buscando tu perfil…' };
+      const elbow = sm.s('elbow', angle(p[s.shoulder], p[s.elbow], p[s.wrist]));
+      const lean = sm.s('lean', trunkLean(p, s));
+      const head = sm.s('head', angle(p[s.ear], p[s.shoulder], p[s.hip])); // ~180 = cabeza alineada con el tronco
+      const issues = [];
+      if (elbow > T.row.down) { if (st.up) st.up = false; st.armed = true; }
+      if (st.armed && !st.up && elbow < T.row.up) { st.up = true; st.armed = false; st.reps++; ctx.count(st.reps); }
+
+      if (sus.check('deep', lean > T.row.maxLean, t, 600)) { issues.push('deep'); ctx.cue('deep', 'No bajes tanto el tronco. Inclínate sólo un poco, desde la cadera.', { priority: true }); }
+      if (sus.check('head', head < T.row.headAngle, t, 800)) { issues.push('head'); ctx.cue('head', 'Mantén la cabeza alineada con la espalda; no la dejes caer.'); }
+      return { ok: issues.length === 0, reps: st.reps, label: st.up ? 'Arriba: baja despacio' : 'Sube la mancuerna hacia la cadera', metrics: { codo: elbow, tronco: lean, cabeza: head } };
+    },
+  };
+}
+
+// --------------------------------------------------------------------------------------------
+// Curl de bíceps (cámara de frente).
+function createCurl(ctx) {
+  const sm = new Smoother(0.4), sus = new Sustain();
+  const st = { up: false, reps: 0, armed: false };
+  return {
+    update(lms, w, h, t) {
+      const p = pts(lms, w, h);
+      if (!commonChecks(p, [...UPPER, LM.L_HIP, LM.R_HIP], t, ctx)) return { ok: false, reps: st.reps, label: 'Buscando tus brazos…' };
+      const eL = angle(p[LM.L_SHOULDER], p[LM.L_ELBOW], p[LM.L_WRIST]);
+      const eR = angle(p[LM.R_SHOULDER], p[LM.R_ELBOW], p[LM.R_WRIST]);
+      const elbow = sm.s('elbow', (eL + eR) / 2);
+      const shW = dist(p[LM.L_SHOULDER], p[LM.R_SHOULDER]) || 1;
+      const outL = Math.abs(p[LM.L_ELBOW].x - p[LM.L_SHOULDER].x) / shW;
+      const outR = Math.abs(p[LM.R_ELBOW].x - p[LM.R_SHOULDER].x) / shW;
+      const out = sm.s('out', Math.max(outL, outR));
+      const ms = mid(p[LM.L_SHOULDER], p[LM.R_SHOULDER]), mh = mid(p[LM.L_HIP], p[LM.R_HIP]);
+      const side = sm.s('side', Math.abs(ms.x - mh.x) / (dist(ms, mh) || 1));
+      const issues = [];
+      if (elbow > T.curl.down) { st.up = false; st.armed = true; }
+      if (st.armed && !st.up && elbow < T.curl.up) { st.up = true; st.armed = false; st.reps++; ctx.count(st.reps); }
+      if (sus.check('out', out > T.curl.elbowOut, t, 600)) { issues.push('out'); ctx.cue('out', 'Mantén los codos pegados al cuerpo.'); }
+      if (sus.check('side', side > T.curl.side, t, 600)) { issues.push('side'); ctx.cue('side', 'No balancees el cuerpo; mantén el tronco quieto y recto.'); }
+      return { ok: issues.length === 0, reps: st.reps, label: st.up ? 'Arriba: baja despacio' : 'Sube las mancuernas', metrics: { codos: elbow, separación: out * 100 } };
+    },
+  };
+}
+
 // Aviso de seguridad transversal: flexión marcada del tronco (fuera de la fase de levantarse de la silla).
 export function flexionGuard(lms, w, h, t, ctx, sus, exerciseId, phaseLabel) {
-  if (exerciseId === 'sit-to-stand') return;
+  if (['sit-to-stand', 'db-sit-to-stand', 'db-row'].includes(exerciseId)) return;
   const p = pts(lms, w, h);
   const s = bestSide(p);
   if (!visible(p, [s.shoulder, s.hip], 0.5)) return;

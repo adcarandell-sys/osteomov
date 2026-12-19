@@ -1,8 +1,8 @@
 // Service worker: la app funciona sin conexión tras la primera carga.
-const VERSION = 'osteomov-v1';
+const VERSION = 'osteomov-v2';
 const SHELL = [
   './', './index.html', './styles.css', './manifest.webmanifest',
-  './js/app.js', './js/exercises.js', './js/geom.js', './js/pose.js', './js/sources.js', './js/voice.js',
+  './js/app.js', './js/exercises.js', './js/geom.js', './js/pose.js', './js/sources.js', './js/voice.js', './js/plan.js',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
 ];
 // Ficheros grandes (detector ~20 MB): se guardan en caché la primera vez que se usan.
