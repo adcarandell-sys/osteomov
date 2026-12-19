@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>OsteoMov</title>
+  <meta name="description" content="Ejercicios para osteoporosis con corrección de postura por cámara y voz">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="OsteoMov">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1><a href="#/">OsteoMov</a></h1>
+    <nav class="tabs">
+      <a href="#/">Ejercicios</a>
+      <a href="#/history">Historial</a>
+      <a href="#/about">Info</a>
+    </nav>
+  </header>
+  <main id="view"></main>
+
+  <dialog id="consent">
+    <h2>Antes de empezar</h2>
+    <ul>
+      <li>Esta app <strong>no sustituye</strong> la indicación de tu médico o fisioterapeuta.</li>
+      <li>Si has tenido una <strong>fractura vertebral</strong> o varias fracturas, consulta antes con un fisioterapeuta qué ejercicios te convienen.</li>
+      <li>Haz los ejercicios con un <strong>apoyo estable</strong> cerca (silla firme o encimera).</li>
+      <li>Para si notas dolor, mareo o falta de aire.</li>
+      <li>La cámara se procesa sólo en tu teléfono; no se envían imágenes.</li>
+    </ul>
+    <button class="primary big" id="accept">Entendido</button>
+  </dialog>
+
+  <noscript>Esta app necesita JavaScript.</noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
